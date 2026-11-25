@@ -3,6 +3,7 @@ import Room from './Room'
 import Setup from './Setup'
 
 export default function App() {
+  const [view, setView] = useState('room')
   const [state, setState] = useState({ loading: true, configured: false, apps: [] })
 
   const refresh = useCallback(async () => {
@@ -18,9 +19,24 @@ export default function App() {
     return <div className="h-full bg-[#0b0d12]" />
   }
 
-  if (!state.configured) {
-    return <Setup onDone={refresh} />
+  if (view === 'picker') {
+    return (
+      <Setup
+        initialPaths={state.apps.map((item) => item.path)}
+        onDone={async () => {
+          await refresh()
+          setView('room')
+        }}
+        onCancel={() => setView('room')}
+      />
+    )
   }
 
-  return <Room apps={state.apps} onChanged={refresh} />
+  return (
+    <Room
+      apps={state.apps}
+      onChanged={refresh}
+      onOpenPicker={() => setView('picker')}
+    />
+  )
 }

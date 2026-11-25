@@ -40,7 +40,7 @@ function AppTile({ item, onClick, onRemove }) {
   )
 }
 
-export default function Room({ apps, onChanged }) {
+export default function Room({ apps, onChanged, onOpenPicker }) {
   const [toast, setToast] = useState(null)
   const timer = useRef(null)
   const now = new Date()
@@ -67,17 +67,6 @@ export default function Room({ apps, onChanged }) {
     await window.worknest.apps.save(next)
     await onChanged()
     showToast(`已把 ${item.name} 移出工作间`)
-  }
-
-  async function add() {
-    const item = await window.worknest.apps.add()
-    if (!item) return
-    if (apps.some((a) => a.path === item.path)) {
-      showToast(`${item.name} 已经在工作间里了`)
-      return
-    }
-    await window.worknest.apps.save([...apps.map((a) => a.path), item.path])
-    await onChanged()
   }
 
   return (
@@ -116,7 +105,7 @@ export default function Room({ apps, onChanged }) {
           ))}
 
           <button
-            onClick={add}
+            onClick={onOpenPicker}
             className="flex min-h-[128px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/10 text-white/25 transition hover:border-white/25 hover:text-white/60"
           >
             <span className="text-2xl font-light">+</span>
