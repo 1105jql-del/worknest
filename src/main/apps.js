@@ -72,9 +72,16 @@ export async function scanApps() {
   const all = []
   for (const dir of startMenuDirs()) await walk(dir, all)
 
+  // 指向 C:\Windows 的基本是系统自带工具（任务管理器、事件查看器…），不算「要用的 App」
+  const targets = await resolveTargets(all.map((item) => item.path))
+  const windowsDir = (process.env.SystemRoot || 'C:\\Windows').toLowerCase() + '\\'
+
   const seen = new Set()
   return all
-    .filter((item) => {
+    .filter((item, index) => {
+      const target = (targets[index] || '').toLowerCase()
+      if (target.startsWith(windowsDir)) return false
+
       const key = item.name.toLowerCase()
       if (seen.has(key)) return false
       seen.add(key)
