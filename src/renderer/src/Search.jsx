@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { formatElapsed } from './time'
 
 const PLATFORMS = [
   { id: 'bilibili', name: 'B 站' },
@@ -7,7 +8,7 @@ const PLATFORMS = [
   { id: 'xiaohongshu', name: '小红书', needLogin: true }
 ]
 
-export default function Search({ onBack }) {
+export default function Search({ onBack, work }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(new Set(['bilibili', 'zhihu']))
   const [toast, setToast] = useState(null)
@@ -73,13 +74,31 @@ export default function Search({ onBack }) {
         <div className="absolute -right-40 bottom-0 h-[620px] w-[620px] rounded-full bg-indigo-500/[0.07] blur-3xl" />
       </div>
 
-      <header className="relative px-12 pt-8">
+      <header className="relative flex items-center justify-between px-12 pt-8">
         <button
           onClick={onBack}
           className="text-xs text-white/35 transition hover:text-white/70"
         >
           ← 回到工作间
         </button>
+
+        {work?.working && (
+          <div className="flex items-center gap-3">
+            <span className="flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-300">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              工作中 {formatElapsed(work.elapsedMs)}
+            </span>
+            <button
+              onClick={() => {
+                const elapsed = work.onToggleWork()
+                if (elapsed != null) showToast(`这次工作了 ${formatElapsed(elapsed)}`)
+              }}
+              className="rounded-xl border border-white/15 bg-white/[0.06] px-4 py-1.5 text-xs text-white/70 transition hover:border-white/30 hover:text-white"
+            >
+              结束工作
+            </button>
+          </div>
+        )}
       </header>
 
       <main className="relative flex flex-1 flex-col justify-center px-12 pb-16">

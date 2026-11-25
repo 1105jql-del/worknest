@@ -7,6 +7,36 @@ export default function App() {
   const [view, setView] = useState('room')
   const [state, setState] = useState({ loading: true, configured: false, apps: [] })
 
+  // 工作模式放在顶层：属于整个应用，不随页面切换而中断
+  const [startedAt, setStartedAt] = useState(null)
+  const [tick, setTick] = useState(Date.now())
+  const working = startedAt !== null
+
+  useEffect(() => {
+    if (!working) return
+    setTick(Date.now())
+    const id = setInterval(() => setTick(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [working])
+
+  // 结束返回本次时长，开始返回 null
+  function toggleWork() {
+    if (startedAt) {
+      const elapsed = Date.now() - startedAt
+      setStartedAt(null)
+      return elapsed
+    }
+    setStartedAt(Date.now())
+    setTick(Date.now())
+    return null
+  }
+
+  const work = {
+    working,
+    elapsedMs: working ? tick - startedAt : 0,
+    onToggleWork: toggleWork
+  }
+
   const refresh = useCallback(async () => {
     const result = await window.worknest.apps.list()
     setState({ loading: false, ...result })
@@ -34,7 +64,7 @@ export default function App() {
   }
 
   if (view === 'search') {
-    return <Search onBack={() => setView('room')} />
+    return <Search onBack={() => setView('room')} work={work} />
   }
 
   return (
@@ -43,6 +73,7 @@ export default function App() {
       onChanged={refresh}
       onOpenPicker={() => setView('picker')}
       onOpenSearch={() => setView('search')}
+      work={work}
     />
   )
 }
