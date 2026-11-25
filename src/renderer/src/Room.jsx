@@ -7,6 +7,15 @@ function greeting(hour) {
   return '晚上好'
 }
 
+function formatElapsed(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const pad = (n) => String(n).padStart(2, '0')
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`
+}
+
 function AppTile({ item, onClick, onRemove }) {
   return (
     <div className="group relative">
@@ -45,7 +54,19 @@ export default function Room({ apps, onChanged, onOpenPicker }) {
   const timer = useRef(null)
   const now = new Date()
 
+  // 工作模式：只记录开始时间，用时间差算时长，最小化/切后台都不会算错
+  const [startedAt, setStartedAt] = useState(null)
+  const [tick, setTick] = useState(Date.now())
+  const working = startedAt !== null
+
   useEffect(() => () => clearTimeout(timer.current), [])
+
+  useEffect(() => {
+    if (!working) return
+    setTick(Date.now())
+    const id = setInterval(() => setTick(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [working])
 
   function showToast(text) {
     setToast(text)
@@ -67,6 +88,18 @@ export default function Room({ apps, onChanged, onOpenPicker }) {
     await window.worknest.apps.save(next)
     await onChanged()
     showToast(`已把 ${item.name} 移出工作间`)
+  }
+
+  function toggleWork() {
+    if (working) {
+      const elapsed = Date.now() - startedAt
+      setStartedAt(null)
+      showToast(`这次工作了 ${formatElapsed(elapsed)}`)
+    } else {
+      setStartedAt(Date.now())
+      setTick(Date.now())
+      showToast('进入工作模式')
+    }
   }
 
   return (
@@ -122,7 +155,25 @@ export default function Room({ apps, onChanged, onOpenPicker }) {
         <span className="text-[11px] text-white/25">
           {apps.length} 个 App · 点击打开
         </span>
-        <span className="text-[11px] text-white/20">工作间 · v0.1</span>
+
+        <div className="flex items-center gap-3">
+          {working && (
+            <span className="flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-300">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              工作中 {formatElapsed(tick - startedAt)}
+            </span>
+          )}
+          <button
+            onClick={toggleWork}
+            className={`rounded-xl px-5 py-2 text-sm font-medium transition ${
+              working
+                ? 'border border-white/15 bg-white/[0.06] text-white/80 hover:border-white/30 hover:text-white'
+                : 'bg-emerald-400 text-black hover:bg-emerald-300'
+            }`}
+          >
+            {working ? '结束工作' : '工作模式'}
+          </button>
+        </div>
       </footer>
 
       <div
