@@ -4,6 +4,10 @@ Windows 桌面端专注工作台。产品范围见 [PROJECT.md](PROJECT.md)，�
 
 ## 开发
 
+双击项目根目录的 `dev.bat` 即可启动（推荐，省得配终端）。
+
+或者在项目目录用终端：
+
 ```bash
 npm install        # 首次
 npm run dev        # 启动开发模式（弹窗 + 热更新）
