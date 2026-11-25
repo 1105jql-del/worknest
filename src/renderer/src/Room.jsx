@@ -49,7 +49,7 @@ function AppTile({ item, onClick, onRemove }) {
   )
 }
 
-export default function Room({ apps, onChanged, onOpenPicker }) {
+export default function Room({ apps, onChanged, onOpenPicker, onOpenSearch }) {
   const [toast, setToast] = useState(null)
   const timer = useRef(null)
   const now = new Date()
@@ -150,6 +150,22 @@ export default function Room({ apps, onChanged, onOpenPicker }) {
           <p className="mt-8 text-sm text-white/30">工作间还是空的，点「添加 App」放点东西进来。</p>
         )}
       </main>
+
+      <button
+        onClick={onOpenSearch}
+        title="出门搜索"
+        className="absolute bottom-20 right-12 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[#12151b]/90 text-white/45 shadow-lg backdrop-blur transition hover:border-white/30 hover:text-white"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M5 12h13M13 6l6 6-6 6"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
 
       <footer className="relative flex items-center justify-between border-t border-white/[0.04] px-12 py-4">
         <span className="text-[11px] text-white/25">

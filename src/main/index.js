@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron'
 import { join, basename, extname } from 'node:path'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { scanApps, withIcons, launchApp } from './apps'
+import { openSearch } from './search'
 
 let mainWindow = null
 
@@ -98,6 +99,13 @@ function registerIpc() {
   ipcMain.handle('apps:launch', async (_event, path) => {
     await launchApp(path)
     return true
+  })
+
+  ipcMain.handle('search:open', async (_event, platformIds, query) => {
+    if (!Array.isArray(platformIds) || platformIds.length === 0) {
+      throw new Error('还没有选择平台')
+    }
+    return openSearch(platformIds, query)
   })
 }
 

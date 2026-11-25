@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Room from './Room'
 import Setup from './Setup'
+import Search from './Search'
 
 export default function App() {
   const [view, setView] = useState('room')
@@ -32,11 +33,16 @@ export default function App() {
     )
   }
 
+  if (view === 'search') {
+    return <Search onBack={() => setView('room')} />
+  }
+
   return (
     <Room
       apps={state.apps}
       onChanged={refresh}
       onOpenPicker={() => setView('picker')}
+      onOpenSearch={() => setView('search')}
     />
   )
 }
