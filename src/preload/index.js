@@ -15,5 +15,19 @@ contextBridge.exposeInMainWorld('worknest', {
   },
   search: {
     open: (platformIds, query) => ipcRenderer.invoke('search:open', platformIds, query)
+  },
+  pet: {
+    move: (x, y) => ipcRenderer.send('pet:move', x, y),
+    position: () => ipcRenderer.invoke('pet:position'),
+    savePosition: () => ipcRenderer.send('pet:save-position'),
+    onWork: (callback) => {
+      const handler = (_event, active) => callback(active)
+      ipcRenderer.on('pet:work', handler)
+      return () => ipcRenderer.removeListener('pet:work', handler)
+    }
+  },
+  work: {
+    set: (active) => ipcRenderer.send('work:set', active),
+    get: () => ipcRenderer.invoke('work:get')
   }
 })

@@ -19,6 +19,11 @@ export default function App() {
     return () => clearInterval(id)
   }, [working])
 
+  // 通知主进程（进而通知桌宠窗口）当前是否在工作
+  useEffect(() => {
+    window.worknest?.work?.set(working)
+  }, [working])
+
   // 结束返回本次时长，开始返回 null
   function toggleWork() {
     if (startedAt) {

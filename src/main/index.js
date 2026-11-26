@@ -3,8 +3,10 @@ import { join, basename, extname } from 'node:path'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { scanApps, withIcons, launchApp } from './apps'
 import { openSearch } from './search'
+import { createPetWindow, getPetWindow } from './pet'
 
 let mainWindow = null
+let workActive = false
 
 /* ---------------- 配置（白名单 App） ---------------- */
 
@@ -48,6 +50,12 @@ function createWindow() {
   })
 
   mainWindow.once('ready-to-show', () => mainWindow.show())
+
+  // 主窗口关闭就整体退出，避免只留下一个桌宠、又没法从任何地方打开
+  mainWindow.on('closed', () => {
+    mainWindow = null
+    app.quit()
+  })
 
   // 未来所有「打开外部链接」都走系统浏览器，不在窗内开
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -107,6 +115,33 @@ function registerIpc() {
     }
     return openSearch(platformIds, query)
   })
+
+  /* ---------------- 桌宠 ---------------- */
+
+  ipcMain.on('pet:move', (_event, x, y) => {
+    const pet = getPetWindow()
+    if (pet) pet.setPosition(Math.round(x), Math.round(y))
+  })
+
+  ipcMain.handle('pet:position', () => {
+    const pet = getPetWindow()
+    return pet ? pet.getPosition() : [0, 0]
+  })
+
+  ipcMain.on('pet:save-position', () => {
+    const pet = getPetWindow()
+    if (!pet) return
+    const [x, y] = pet.getPosition()
+    writeConfig({ ...readConfig(), petPosition: { x, y } })
+  })
+
+  ipcMain.handle('work:get', () => workActive)
+
+  ipcMain.on('work:set', (_event, active) => {
+    workActive = Boolean(active)
+    const pet = getPetWindow()
+    if (pet && !pet.isDestroyed()) pet.webContents.send('pet:work', workActive)
+  })
 }
 
 /* ---------------- 生命周期 ---------------- */
@@ -114,6 +149,7 @@ function registerIpc() {
 app.whenReady().then(() => {
   registerIpc()
   createWindow()
+  createPetWindow(readConfig().petPosition)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

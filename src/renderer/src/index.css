@@ -18,3 +18,10 @@ body {
   user-select: none;
   overflow: hidden;
 }
+
+/* 桌宠窗口：整块透明，只留 GIF 本身 */
+html.pet-window,
+html.pet-window body,
+html.pet-window #root {
+  background: transparent !important;
+}
