@@ -1,10 +1,38 @@
 import { useEffect, useRef, useState } from 'react'
+import { Rnd } from 'react-rnd'
 import { formatElapsed } from './time'
 
 const SPRING = 'cubic-bezier(.3, 1.45, .5, 1)'
 const MIN_RATIO = 0.24
 const MAX_RATIO = 0.78
 const MAGNET_RADIUS = 190
+
+// 卡片墙
+const CARD_W = 226
+const CARD_H = 104
+const CARD_GAP = 12
+const CARD_PAD = 10
+const POSITIONS_KEY = 'worknest:cardPositions'
+
+function loadPositions() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(POSITIONS_KEY))
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function persistPositions(map) {
+  localStorage.setItem(POSITIONS_KEY, JSON.stringify(map))
+}
+
+function defaultCardPosition(index) {
+  return {
+    x: CARD_PAD + (index % 2) * (CARD_W + CARD_GAP),
+    y: CARD_PAD + Math.floor(index / 2) * (CARD_H + CARD_GAP)
+  }
+}
 
 function greeting(hour) {
   if (hour < 6) return '夜深了'
@@ -67,51 +95,38 @@ function AppTile({ item, onClick, onRemove }) {
   )
 }
 
-function ResourceCard({ item, onOpen, onRemove }) {
+function WallCard({ item, onOpen, onRemove }) {
   const isFile = item.kind === 'file'
   return (
-    <div className="group/res relative">
-      <button
-        onClick={() => onOpen(item)}
-        className="w-full rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4 pr-9 text-left transition hover:border-emerald-300/25 hover:bg-white/[0.05]"
-      >
-        <div className="flex items-start gap-3">
-          {isFile ? (
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[9px] font-semibold tracking-wide text-emerald-300/80">
-              {item.ext || '文件'}
-            </span>
-          ) : (
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-xs text-sky-300/80">
-              ↗
-            </span>
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm text-white/85">{item.title}</p>
-            <p className="mt-1 truncate text-[11px] text-white/25">
-              {isFile ? '本地文件' : hostOf(item.url)}
-            </p>
-            {!isFile && item.tags?.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {item.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-white/40"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </button>
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#12151b] shadow-lg shadow-black/30">
+      <div className="card-handle flex cursor-grab items-center gap-1.5 border-b border-white/[0.05] px-3 py-1.5 active:cursor-grabbing">
+        <span
+          className={`shrink-0 text-[9px] font-semibold tracking-wide ${
+            isFile ? 'text-emerald-300/70' : 'text-sky-300/70'
+          }`}
+        >
+          {isFile ? item.ext || '文件' : '↗'}
+        </span>
+        <span className="truncate text-[10px] text-white/30">
+          {isFile ? '本地文件' : hostOf(item.url)}
+        </span>
+        <button
+          onMouseDown={(event) => event.stopPropagation()}
+          onClick={() => onRemove(item)}
+          title="从本间资料移除"
+          className="ml-auto flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[11px] leading-none text-white/25 hover:text-white"
+        >
+          ×
+        </button>
+      </div>
 
-      <button
-        onClick={() => onRemove(item)}
-        title="从本间资料移除"
-        className="absolute right-2 top-2 hidden h-5 w-5 items-center justify-center rounded-full text-[11px] text-white/25 hover:text-white group-hover/res:flex"
-      >
-        ×
+      <button onClick={() => onOpen(item)} className="flex-1 px-3 py-2 text-left">
+        <span className="line-clamp-2 text-[13px] leading-snug text-white/85">{item.title}</span>
+        {!isFile && item.tags?.length > 0 && (
+          <span className="mt-1.5 block truncate text-[10px] text-white/25">
+            {item.tags.join(' · ')}
+          </span>
+        )}
       </button>
     </div>
   )
@@ -202,6 +217,7 @@ export default function Room({
 }) {
   const [toast, setToast] = useState(null)
   const [resources, setResources] = useState(null)
+  const [cardPositions, setCardPositions] = useState(loadPositions)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [ratio, setRatio] = useState(0.55)
   const [draggingDivider, setDraggingDivider] = useState(false)
@@ -272,6 +288,21 @@ export default function Room({
   async function removeResource(item) {
     const next = await window.worknest.roomres.remove(item.id)
     setResources(next)
+    setCardPositions((prev) => {
+      if (!(item.id in prev)) return prev
+      const map = { ...prev }
+      delete map[item.id]
+      persistPositions(map)
+      return map
+    })
+  }
+
+  function handleCardDragStop(item, data) {
+    setCardPositions((prev) => {
+      const next = { ...prev, [item.id]: { x: data.x, y: data.y } }
+      persistPositions(next)
+      return next
+    })
   }
 
   /* ---------- 分隔条：拖动 + 越界回弹 ---------- */
@@ -493,9 +524,9 @@ export default function Room({
             </div>
           </div>
 
-          <div className="mt-3 min-h-0 flex-1 space-y-2.5 overflow-y-auto px-8 pb-6">
+          <div className="relative mt-3 min-h-0 flex-1 overflow-hidden">
             {resources === null ? null : resources.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/10 p-6 text-center">
+              <div className="mx-8 mt-1 rounded-2xl border border-dashed border-white/10 p-6 text-center">
                 <p className="text-xs leading-relaxed text-white/30">
                   这次要用的文件、参考链接，放这里
                   <br />
@@ -517,14 +548,22 @@ export default function Room({
                 </div>
               </div>
             ) : (
-              resources.map((item) => (
-                <ResourceCard
-                  key={item.id}
-                  item={item}
-                  onOpen={openResource}
-                  onRemove={removeResource}
-                />
-              ))
+              resources.map((item, index) => {
+                const pos = cardPositions[item.id] ?? defaultCardPosition(index)
+                return (
+                  <Rnd
+                    key={item.id}
+                    default={{ x: pos.x, y: pos.y, width: CARD_W, height: CARD_H }}
+                    bounds="parent"
+                    dragHandleClassName="card-handle"
+                    enableResizing={false}
+                    onDragStop={(_event, data) => handleCardDragStop(item, data)}
+                    className="z-10"
+                  >
+                    <WallCard item={item} onOpen={openResource} onRemove={removeResource} />
+                  </Rnd>
+                )
+              })
             )}
           </div>
         </aside>
