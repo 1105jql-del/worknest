@@ -151,6 +151,14 @@ function registerIpc() {
     }
   })
 
+  // 双击桌宠：把工作间叫回前台
+  ipcMain.on('pet:open-main', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
+  })
+
   ipcMain.on('pet:save-position', () => {
     const pet = getPetWindow()
     if (!pet) return

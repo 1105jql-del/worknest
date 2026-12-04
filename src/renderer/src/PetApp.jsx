@@ -13,6 +13,8 @@ export default function PetApp() {
 
   const drag = useRef(null)
   const helloTimer = useRef(null)
+  const clickTimer = useRef(null)
+  const lastClickAt = useRef(0)
 
   useEffect(() => {
     let alive = true
@@ -40,6 +42,7 @@ export default function PetApp() {
     window.addEventListener('blur', stopDrag)
     return () => {
       clearTimeout(helloTimer.current)
+      clearTimeout(clickTimer.current)
       window.removeEventListener('blur', stopDrag)
     }
   }, [])
@@ -74,6 +77,25 @@ export default function PetApp() {
     )
   }
 
+  // 单击：稍等一下再打招呼（让位给双击判定）
+  // 双击：把工作间叫回前台
+  function handleClick() {
+    const now = Date.now()
+    if (now - lastClickAt.current < 350) {
+      clearTimeout(clickTimer.current)
+      clickTimer.current = null
+      lastClickAt.current = 0
+      window.worknest.pet.openMain()
+      return
+    }
+    lastClickAt.current = now
+    clickTimer.current = setTimeout(() => {
+      clickTimer.current = null
+      lastClickAt.current = 0
+      sayHello()
+    }, 280)
+  }
+
   function endDrag() {
     const state = drag.current
     drag.current = null
@@ -81,7 +103,7 @@ export default function PetApp() {
     if (!state) return
     window.worknest.pet.dragEnd()
     if (state.moved < CLICK_SLOP) {
-      sayHello()
+      handleClick()
     } else {
       window.worknest.pet.savePosition()
     }

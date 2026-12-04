@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('worknest', {
     dragStart: () => ipcRenderer.send('pet:drag-start'),
     dragEnd: () => ipcRenderer.send('pet:drag-end'),
     savePosition: () => ipcRenderer.send('pet:save-position'),
+    openMain: () => ipcRenderer.send('pet:open-main'),
     onWork: (callback) => {
       const handler = (_event, active) => callback(active)
       ipcRenderer.on('pet:work', handler)
