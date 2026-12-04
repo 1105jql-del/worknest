@@ -1,7 +1,7 @@
 import { BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
 
-const PET_SIZE = 220
+export const PET_SIZE = 220
 
 let petWindow = null
 
@@ -37,6 +37,13 @@ export function createPetWindow(position) {
   petWindow.setAlwaysOnTop(true, 'screen-saver')
 
   petWindow.once('ready-to-show', () => petWindow.show())
+
+  // Windows 上透明无边框窗口在拖动时偶发尺寸漂移，锁回原始尺寸
+  petWindow.on('resize', () => {
+    if (!petWindow) return
+    const [w, h] = petWindow.getSize()
+    if (w !== PET_SIZE || h !== PET_SIZE) petWindow.setSize(PET_SIZE, PET_SIZE)
+  })
 
   // 桌宠窗口不需要跟随主窗口的菜单/快捷键
   petWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))

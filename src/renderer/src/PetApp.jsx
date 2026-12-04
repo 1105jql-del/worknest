@@ -13,7 +13,6 @@ export default function PetApp() {
 
   const drag = useRef(null)
   const helloTimer = useRef(null)
-  const raf = useRef(0)
 
   useEffect(() => {
     let alive = true
@@ -30,7 +29,20 @@ export default function PetApp() {
     }
   }, [])
 
-  useEffect(() => () => clearTimeout(helloTimer.current), [])
+  useEffect(() => {
+    // 兜底：拖动途中失去焦点 / 没收到 pointerup 时，主动停止跟随
+    const stopDrag = () => {
+      if (!drag.current) return
+      drag.current = null
+      setDragging(false)
+      window.worknest.pet.dragEnd()
+    }
+    window.addEventListener('blur', stopDrag)
+    return () => {
+      clearTimeout(helloTimer.current)
+      window.removeEventListener('blur', stopDrag)
+    }
+  }, [])
 
   function sayHello() {
     if (working) return
@@ -39,40 +51,27 @@ export default function PetApp() {
     helloTimer.current = setTimeout(() => setSaying(false), HELLO_MS)
   }
 
-  async function onPointerDown(event) {
+  function onPointerDown(event) {
     if (event.button !== 0) return
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
-    const [wx, wy] = await window.worknest.pet.position()
     drag.current = {
       sx: event.screenX,
       sy: event.screenY,
-      wx,
-      wy,
-      moved: 0,
-      last: null
+      moved: 0
     }
     setDragging(true)
+    // 移动交给主进程跟随系统光标，渲染层只记录位移用于区分「点击」和「拖动」
+    window.worknest.pet.dragStart()
   }
 
   function onPointerMove(event) {
     const current = drag.current
     if (!current) return
-    const sx = event.screenX
-    const sy = event.screenY
-    current.moved = Math.max(current.moved, Math.hypot(sx - current.sx, sy - current.sy))
-    current.last = { sx, sy }
-
-    if (raf.current) return
-    raf.current = requestAnimationFrame(() => {
-      raf.current = 0
-      const state = drag.current
-      if (!state || !state.last) return
-      window.worknest.pet.move(
-        state.wx + (state.last.sx - state.sx),
-        state.wy + (state.last.sy - state.sy)
-      )
-    })
+    current.moved = Math.max(
+      current.moved,
+      Math.hypot(event.screenX - current.sx, event.screenY - current.sy)
+    )
   }
 
   function endDrag() {
@@ -80,6 +79,7 @@ export default function PetApp() {
     drag.current = null
     setDragging(false)
     if (!state) return
+    window.worknest.pet.dragEnd()
     if (state.moved < CLICK_SLOP) {
       sayHello()
     } else {
@@ -90,7 +90,7 @@ export default function PetApp() {
   const gif = working ? workGif : saying ? helloGif : idleGif
 
   return (
-    <div className="flex h-full w-full items-center justify-center">
+    <div className="flex h-full w-full items-center justify-center overflow-hidden">
       <img
         src={gif}
         alt="桌宠"
@@ -100,7 +100,7 @@ export default function PetApp() {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onContextMenu={(event) => event.preventDefault()}
-        className={`h-full w-full select-none object-contain ${
+        className={`h-[220px] w-[220px] shrink-0 select-none object-contain ${
           dragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
         style={{ WebkitUserDrag: 'none' }}

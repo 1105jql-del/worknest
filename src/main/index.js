@@ -1,9 +1,9 @@
-import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, shell, screen } from 'electron'
 import { join, basename, extname } from 'node:path'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { scanApps, withIcons, launchApp } from './apps'
 import { openSearch } from './search'
-import { createPetWindow, getPetWindow } from './pet'
+import { createPetWindow, getPetWindow, PET_SIZE } from './pet'
 
 let mainWindow = null
 let workActive = false
@@ -118,14 +118,37 @@ function registerIpc() {
 
   /* ---------------- 桌宠 ---------------- */
 
-  ipcMain.on('pet:move', (_event, x, y) => {
+  // 拖动由主进程跟随真实光标完成。渲染层的 screenX 在窗口移动后会重算，
+  // 形成「移动 → 坐标变化 → 再移动」的漂移循环，表现为按住不动也往右下角跑。
+  let petDrag = null
+  let petDragTimer = null
+
+  ipcMain.on('pet:drag-start', () => {
     const pet = getPetWindow()
-    if (pet) pet.setPosition(Math.round(x), Math.round(y))
+    if (!pet) return
+    const cursor = screen.getCursorScreenPoint()
+    const [x, y] = pet.getPosition()
+    petDrag = { offsetX: cursor.x - x, offsetY: cursor.y - y }
+    if (petDragTimer) clearInterval(petDragTimer)
+    petDragTimer = setInterval(() => {
+      const win = getPetWindow()
+      if (!win || !petDrag) return
+      const c = screen.getCursorScreenPoint()
+      const nx = c.x - petDrag.offsetX
+      const ny = c.y - petDrag.offsetY
+      const [cx, cy] = win.getPosition()
+      if (nx === cx && ny === cy) return
+      // 同时锁住宽高，避免 Windows 透明窗口拖动时尺寸漂移
+      win.setBounds({ x: nx, y: ny, width: PET_SIZE, height: PET_SIZE })
+    }, 16)
   })
 
-  ipcMain.handle('pet:position', () => {
-    const pet = getPetWindow()
-    return pet ? pet.getPosition() : [0, 0]
+  ipcMain.on('pet:drag-end', () => {
+    petDrag = null
+    if (petDragTimer) {
+      clearInterval(petDragTimer)
+      petDragTimer = null
+    }
   })
 
   ipcMain.on('pet:save-position', () => {

@@ -17,8 +17,8 @@ contextBridge.exposeInMainWorld('worknest', {
     open: (platformIds, query) => ipcRenderer.invoke('search:open', platformIds, query)
   },
   pet: {
-    move: (x, y) => ipcRenderer.send('pet:move', x, y),
-    position: () => ipcRenderer.invoke('pet:position'),
+    dragStart: () => ipcRenderer.send('pet:drag-start'),
+    dragEnd: () => ipcRenderer.send('pet:drag-end'),
     savePosition: () => ipcRenderer.send('pet:save-position'),
     onWork: (callback) => {
       const handler = (_event, active) => callback(active)
