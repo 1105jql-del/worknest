@@ -67,31 +67,128 @@ function AppTile({ item, onClick, onRemove }) {
   )
 }
 
-function ResourceCard({ item, onOpen }) {
+function ResourceCard({ item, onOpen, onRemove }) {
+  const isFile = item.kind === 'file'
   return (
-    <button
-      onClick={() => onOpen(item)}
-      className="group/card w-full rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4 text-left transition hover:border-emerald-300/25 hover:bg-white/[0.05]"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm text-white/85">{item.title || item.url}</p>
-          <p className="mt-1 truncate text-[11px] text-white/25">{hostOf(item.url)}</p>
-        </div>
-        <span className="shrink-0 text-[11px] text-white/15 transition group-hover/card:text-emerald-300/70">
-          打开 →
-        </span>
-      </div>
-      {item.tags.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {item.tags.map((tag) => (
-            <span key={tag} className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-white/40">
-              {tag}
+    <div className="group/res relative">
+      <button
+        onClick={() => onOpen(item)}
+        className="w-full rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4 pr-9 text-left transition hover:border-emerald-300/25 hover:bg-white/[0.05]"
+      >
+        <div className="flex items-start gap-3">
+          {isFile ? (
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[9px] font-semibold tracking-wide text-emerald-300/80">
+              {item.ext || '文件'}
             </span>
-          ))}
+          ) : (
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-xs text-sky-300/80">
+              ↗
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm text-white/85">{item.title}</p>
+            <p className="mt-1 truncate text-[11px] text-white/25">
+              {isFile ? '本地文件' : hostOf(item.url)}
+            </p>
+            {!isFile && item.tags?.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {item.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-white/40"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      )}
-    </button>
+      </button>
+
+      <button
+        onClick={() => onRemove(item)}
+        title="从本间资料移除"
+        className="absolute right-2 top-2 hidden h-5 w-5 items-center justify-center rounded-full text-[11px] text-white/25 hover:text-white group-hover/res:flex"
+      >
+        ×
+      </button>
+    </div>
+  )
+}
+
+function LibraryPicker({ existingUrls, onPick, onClose }) {
+  const [items, setItems] = useState(null)
+  const [added, setAdded] = useState(() => new Set())
+
+  useEffect(() => {
+    let alive = true
+    window.worknest.library.list().then((list) => {
+      if (alive) setItems(list)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  useEffect(() => {
+    function onKey(event) {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  async function pick(item) {
+    await onPick(item.id)
+    setAdded((prev) => new Set(prev).add(item.id))
+  }
+
+  return (
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 px-8">
+      <div className="flex max-h-[70%] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#12151b] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3">
+          <span className="text-sm text-white/80">从资料库拿几条过来</span>
+          <button onClick={onClose} className="text-xs text-white/40 hover:text-white">
+            关闭
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto p-2">
+          {!items ? (
+            <p className="px-3 py-6 text-xs text-white/30">读取中…</p>
+          ) : items.length === 0 ? (
+            <p className="px-3 py-6 text-xs text-white/30">
+              资料库还是空的，先去「资料库」收几条链接。
+            </p>
+          ) : (
+            items.map((item) => {
+              const inRoom = existingUrls.has(item.url) || added.has(item.id)
+              return (
+                <button
+                  key={item.id}
+                  disabled={inRoom}
+                  onClick={() => pick(item)}
+                  className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition enabled:hover:bg-white/[0.06] disabled:opacity-45"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm text-white/80">
+                      {item.title || item.url}
+                    </span>
+                    <span className="mt-0.5 block truncate text-[11px] text-white/25">
+                      {hostOf(item.url)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-[11px] text-emerald-300/70">
+                    {inRoom ? '已在' : '加入'}
+                  </span>
+                </button>
+              )
+            })
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -105,6 +202,7 @@ export default function Room({
 }) {
   const [toast, setToast] = useState(null)
   const [resources, setResources] = useState(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [ratio, setRatio] = useState(0.55)
   const [draggingDivider, setDraggingDivider] = useState(false)
 
@@ -122,7 +220,7 @@ export default function Room({
 
   useEffect(() => {
     let alive = true
-    window.worknest.library.list().then((list) => {
+    window.worknest.roomres.list().then((list) => {
       if (alive) setResources(list)
     })
     return () => {
@@ -158,6 +256,24 @@ export default function Room({
     else showToast('进入工作模式')
   }
 
+  async function pickFiles() {
+    const next = await window.worknest.roomres.addFiles()
+    setResources(next)
+  }
+
+  async function openResource(item) {
+    try {
+      await window.worknest.roomres.open(item)
+    } catch (err) {
+      showToast(`打不开：${err.message}`)
+    }
+  }
+
+  async function removeResource(item) {
+    const next = await window.worknest.roomres.remove(item.id)
+    setResources(next)
+  }
+
   /* ---------- 分隔条：拖动 + 越界回弹 ---------- */
 
   function onDividerDown(event) {
@@ -172,7 +288,6 @@ export default function Room({
     const drag = dividerDrag.current
     if (!drag) return
     let next = (event.clientX - drag.rect.left) / drag.rect.width
-    // 越界时加阻尼，松手后会弹回边界
     if (next < MIN_RATIO) next = MIN_RATIO - (MIN_RATIO - next) * 0.35
     if (next > MAX_RATIO) next = MAX_RATIO + (next - MAX_RATIO) * 0.35
     setRatio(next)
@@ -240,9 +355,11 @@ export default function Room({
     }
   }
 
+  const files = resources?.filter((item) => item.kind === 'file').length ?? 0
+  const links = resources?.filter((item) => item.kind === 'link').length ?? 0
+
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-[#0b0d12]">
-      {/* 背景 */}
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -left-40 top-1/4 h-[560px] w-[560px] rounded-full bg-sky-500/[0.07] blur-3xl" />
         <div className="absolute -right-40 bottom-0 h-[620px] w-[620px] rounded-full bg-indigo-500/[0.07] blur-3xl" />
@@ -276,7 +393,6 @@ export default function Room({
         </div>
       </header>
 
-      {/* 左右两栏 */}
       <div ref={splitRef} className="relative mt-8 flex min-h-0 flex-1">
         <section
           className="flex min-w-0 flex-col"
@@ -330,7 +446,6 @@ export default function Room({
           </div>
         </section>
 
-        {/* 分隔条 */}
         <div
           onPointerDown={onDividerDown}
           onPointerMove={onDividerMove}
@@ -354,40 +469,60 @@ export default function Room({
           </span>
         </div>
 
-        {/* 右栏：资料卡片 */}
         <aside className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center justify-between px-8">
+          <div className="flex items-center justify-between gap-3 px-8">
             <div className="flex items-baseline gap-2">
-              <h2 className="text-sm font-medium text-white/70">资料</h2>
+              <h2 className="text-sm font-medium text-white/70">本间资料</h2>
               <span className="text-[11px] text-white/25">
-                {resources ? `${resources.length} 条` : ''}
+                {resources ? `${files} 个文件 · ${links} 条链接` : ''}
               </span>
             </div>
-            <button
-              onClick={onOpenLibrary}
-              className="text-[11px] text-white/30 transition hover:text-white/70"
-            >
-              管理资料库 →
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={pickFiles}
+                className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-white/55 transition hover:border-white/25 hover:text-white/90"
+              >
+                选文件
+              </button>
+              <button
+                onClick={() => setPickerOpen(true)}
+                className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-white/55 transition hover:border-white/25 hover:text-white/90"
+              >
+                从资料库
+              </button>
+            </div>
           </div>
 
           <div className="mt-3 min-h-0 flex-1 space-y-2.5 overflow-y-auto px-8 pb-6">
             {resources === null ? null : resources.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/10 p-6 text-center">
-                <p className="text-xs text-white/30">这里会摆着你随手丢进来的链接</p>
-                <button
-                  onClick={onOpenLibrary}
-                  className="mt-3 rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-white/50 transition hover:border-white/25 hover:text-white/80"
-                >
-                  去收一条进来
-                </button>
+                <p className="text-xs leading-relaxed text-white/30">
+                  这次要用的文件、参考链接，放这里
+                  <br />
+                  从电脑选，或者从资料库里拿
+                </p>
+                <div className="mt-3 flex justify-center gap-2">
+                  <button
+                    onClick={pickFiles}
+                    className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-white/50 transition hover:border-white/25 hover:text-white/80"
+                  >
+                    选文件
+                  </button>
+                  <button
+                    onClick={() => setPickerOpen(true)}
+                    className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-white/50 transition hover:border-white/25 hover:text-white/80"
+                  >
+                    从资料库
+                  </button>
+                </div>
               </div>
             ) : (
               resources.map((item) => (
                 <ResourceCard
                   key={item.id}
                   item={item}
-                  onOpen={(res) => window.worknest.library.open(res.url)}
+                  onOpen={openResource}
+                  onRemove={removeResource}
                 />
               ))
             )}
@@ -397,7 +532,7 @@ export default function Room({
 
       <footer className="relative mt-4 flex items-center justify-between border-t border-white/[0.04] px-12 py-4">
         <span className="text-[11px] text-white/25">
-          {apps.length} 个 App · {resources ? resources.length : 0} 条资料
+          {apps.length} 个 App · {resources ? resources.length : 0} 份本间资料
         </span>
 
         <div className="flex items-center gap-3">
@@ -443,6 +578,17 @@ export default function Room({
       >
         {toast}
       </div>
+
+      {pickerOpen && (
+        <LibraryPicker
+          existingUrls={new Set((resources ?? []).map((item) => item.url).filter(Boolean))}
+          onClose={() => setPickerOpen(false)}
+          onPick={async (id) => {
+            const next = await window.worknest.roomres.addFromLibrary([id])
+            setResources(next)
+          }}
+        />
+      )}
     </div>
   )
 }

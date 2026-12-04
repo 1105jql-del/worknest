@@ -4,6 +4,13 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { scanApps, withIcons, launchApp } from './apps'
 import { openSearch } from './search'
 import { listItems, addItem, removeItem, updateTags, openItem } from './library'
+import {
+  listResources,
+  addFiles,
+  addLibraryItems,
+  removeResource,
+  openResource
+} from './roomres'
 import { createPetWindow, getPetWindow, PET_SIZE } from './pet'
 
 let mainWindow = null
@@ -124,6 +131,14 @@ function registerIpc() {
   ipcMain.handle('library:remove', (_event, id) => removeItem(id))
   ipcMain.handle('library:update-tags', (_event, id, tags) => updateTags(id, tags))
   ipcMain.handle('library:open', (_event, url) => openItem(url))
+
+  /* ---------------- 本间资料（与资料库分开） ---------------- */
+
+  ipcMain.handle('roomres:list', () => listResources())
+  ipcMain.handle('roomres:add-files', () => addFiles(mainWindow))
+  ipcMain.handle('roomres:add-library', (_event, ids) => addLibraryItems(ids))
+  ipcMain.handle('roomres:remove', (_event, id) => removeResource(id))
+  ipcMain.handle('roomres:open', (_event, item) => openResource(item))
 
   /* ---------------- 桌宠 ---------------- */
 

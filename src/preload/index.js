@@ -16,6 +16,13 @@ contextBridge.exposeInMainWorld('worknest', {
   search: {
     open: (platformIds, query) => ipcRenderer.invoke('search:open', platformIds, query)
   },
+  roomres: {
+    list: () => ipcRenderer.invoke('roomres:list'),
+    addFiles: () => ipcRenderer.invoke('roomres:add-files'),
+    addFromLibrary: (ids) => ipcRenderer.invoke('roomres:add-library', ids),
+    remove: (id) => ipcRenderer.invoke('roomres:remove', id),
+    open: (item) => ipcRenderer.invoke('roomres:open', item)
+  },
   library: {
     list: () => ipcRenderer.invoke('library:list'),
     add: (payload) => ipcRenderer.invoke('library:add', payload),
