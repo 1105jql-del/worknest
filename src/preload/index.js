@@ -16,6 +16,13 @@ contextBridge.exposeInMainWorld('worknest', {
   search: {
     open: (platformIds, query) => ipcRenderer.invoke('search:open', platformIds, query)
   },
+  library: {
+    list: () => ipcRenderer.invoke('library:list'),
+    add: (payload) => ipcRenderer.invoke('library:add', payload),
+    remove: (id) => ipcRenderer.invoke('library:remove', id),
+    updateTags: (id, tags) => ipcRenderer.invoke('library:update-tags', id, tags),
+    open: (url) => ipcRenderer.invoke('library:open', url)
+  },
   pet: {
     dragStart: () => ipcRenderer.send('pet:drag-start'),
     dragEnd: () => ipcRenderer.send('pet:drag-end'),

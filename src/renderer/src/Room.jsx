@@ -41,7 +41,14 @@ function AppTile({ item, onClick, onRemove }) {
   )
 }
 
-export default function Room({ apps, onChanged, onOpenPicker, onOpenSearch, work }) {
+export default function Room({
+  apps,
+  onChanged,
+  onOpenPicker,
+  onOpenSearch,
+  onOpenLibrary,
+  work
+}) {
   const [toast, setToast] = useState(null)
   const timer = useRef(null)
   const now = new Date()
@@ -103,6 +110,13 @@ export default function Room({ apps, onChanged, onOpenPicker, onOpenSearch, work
               外面的浪潮留在门外，这里只有你要用的东西
             </p>
           </div>
+
+          <button
+            onClick={onOpenLibrary}
+            className="rounded-xl border border-white/10 px-4 py-2 text-xs text-white/50 transition hover:border-white/25 hover:text-white/90"
+          >
+            资料库
+          </button>
         </div>
       </header>
 

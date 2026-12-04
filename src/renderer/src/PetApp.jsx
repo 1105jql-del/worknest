@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import idleGif from '../../../assets/kanshan/idle.gif'
 import helloGif from '../../../assets/kanshan/hello.gif'
-import workGif from '../../../assets/kanshan/work.gif'
+import workGif from '../../../assets/kanshan/work-desk.gif'
 
 const HELLO_MS = 2500
 const CLICK_SLOP = 4 // 移动小于这个像素数就算「点击」，不算拖动

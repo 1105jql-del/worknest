@@ -3,6 +3,7 @@ import { join, basename, extname } from 'node:path'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { scanApps, withIcons, launchApp } from './apps'
 import { openSearch } from './search'
+import { listItems, addItem, removeItem, updateTags, openItem } from './library'
 import { createPetWindow, getPetWindow, PET_SIZE } from './pet'
 
 let mainWindow = null
@@ -115,6 +116,14 @@ function registerIpc() {
     }
     return openSearch(platformIds, query)
   })
+
+  /* ---------------- 资料库 ---------------- */
+
+  ipcMain.handle('library:list', () => listItems())
+  ipcMain.handle('library:add', (_event, payload) => addItem(payload || {}))
+  ipcMain.handle('library:remove', (_event, id) => removeItem(id))
+  ipcMain.handle('library:update-tags', (_event, id, tags) => updateTags(id, tags))
+  ipcMain.handle('library:open', (_event, url) => openItem(url))
 
   /* ---------------- 桌宠 ---------------- */
 
