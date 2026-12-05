@@ -24,6 +24,21 @@ contextBridge.exposeInMainWorld('worknest', {
       return () => ipcRenderer.removeListener('bubble:show', handler)
     }
   },
+  checkin: {
+    show: () => ipcRenderer.send('checkin:show'),
+    answer: (choice) => ipcRenderer.send('checkin:answer', choice),
+    hide: () => ipcRenderer.send('checkin:hide'),
+    onShow: (callback) => {
+      const handler = (_event, payload) => callback(payload)
+      ipcRenderer.on('checkin:show', handler)
+      return () => ipcRenderer.removeListener('checkin:show', handler)
+    },
+    onClosing: (callback) => {
+      const handler = () => callback()
+      ipcRenderer.on('checkin:closing', handler)
+      return () => ipcRenderer.removeListener('checkin:closing', handler)
+    }
+  },
   dnd: {
     openSettings: () => ipcRenderer.invoke('dnd:open-settings')
   },

@@ -29,6 +29,29 @@ html.pet-window #root {
 /* 气泡窗口：同样只要气泡本身 */
 html.bubble-window,
 html.bubble-window body,
-html.bubble-window #root {
+html.bubble-window #root,
+html.checkin-window,
+html.checkin-window body,
+html.checkin-window #root {
   background: transparent !important;
+}
+
+@keyframes checkin-countdown {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+@keyframes checkin-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

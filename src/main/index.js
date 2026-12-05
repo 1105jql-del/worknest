@@ -13,6 +13,12 @@ import {
 } from './roomres'
 import { createPetWindow, getPetWindow, PET_SIZE } from './pet'
 import { createBubbleWindow, showBubble, hideBubble } from './bubble'
+import {
+  createCheckinWindow,
+  showCheckin,
+  handleCheckinAnswer,
+  hideCheckin
+} from './checkin'
 
 let mainWindow = null
 let workActive = false
@@ -130,6 +136,12 @@ function registerIpc() {
     showBubble(query)
   })
 
+  /* ---------------- 一小时互动 ---------------- */
+
+  ipcMain.on('checkin:show', () => showCheckin())
+  ipcMain.on('checkin:answer', (_event, choice) => handleCheckinAnswer(choice))
+  ipcMain.on('checkin:hide', () => hideCheckin())
+
   /* ---------------- 资料库 ---------------- */
 
   ipcMain.handle('library:list', () => listItems())
@@ -222,6 +234,7 @@ app.whenReady().then(() => {
   createWindow()
   createPetWindow(readConfig().petPosition)
   createBubbleWindow()
+  createCheckinWindow()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Room from './Room'
 import Setup from './Setup'
 import Search from './Search'
 import Library from './Library'
+
+const CHECKIN_AFTER_MS = 60 * 60 * 1000
 
 export default function App() {
   const [view, setView] = useState('room')
@@ -13,6 +15,16 @@ export default function App() {
   const [dndRequested, setDndRequested] = useState(false)
   const [tick, setTick] = useState(Date.now())
   const working = startedAt !== null
+  const checkinShownRef = useRef(false)
+
+  // 工作满一小时，桌宠旁边弹出一次互动气泡（每个会话只弹一次）
+  useEffect(() => {
+    if (!working) return
+    if (tick - startedAt < CHECKIN_AFTER_MS) return
+    if (checkinShownRef.current) return
+    checkinShownRef.current = true
+    window.worknest?.checkin?.show()
+  }, [working, tick, startedAt])
 
   useEffect(() => {
     if (!working) return
@@ -28,6 +40,7 @@ export default function App() {
 
   // 开始：withDnd 表示本次是否引导用户打开系统勿扰
   function startWork(withDnd) {
+    checkinShownRef.current = false
     setStartedAt(Date.now())
     setTick(Date.now())
     setDndRequested(Boolean(withDnd))
@@ -37,6 +50,8 @@ export default function App() {
   function stopWork() {
     if (!startedAt) return null
     const elapsed = Date.now() - startedAt
+    checkinShownRef.current = false
+    window.worknest?.checkin?.hide()
     setStartedAt(null)
     setDndRequested(false)
     return elapsed
