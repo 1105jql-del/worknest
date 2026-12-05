@@ -60,6 +60,8 @@ export default function Search({ onBack, work }) {
       const opened = await window.worknest.search.open([...selected], q)
       const names = PLATFORMS.filter((p) => opened.includes(p.id)).map((p) => p.name)
       showToast(`已在浏览器打开 ${names.join('、')}`)
+      // 让桌宠头顶的气泡记住「这次来找什么」
+      window.worknest.search.announce(q)
     } catch (err) {
       showToast(`打开失败：${err.message}`)
     } finally {

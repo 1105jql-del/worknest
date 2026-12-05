@@ -12,6 +12,7 @@ import {
   openResource
 } from './roomres'
 import { createPetWindow, getPetWindow, PET_SIZE } from './pet'
+import { createBubbleWindow, showBubble, hideBubble } from './bubble'
 
 let mainWindow = null
 let workActive = false
@@ -124,6 +125,11 @@ function registerIpc() {
     return openSearch(platformIds, query)
   })
 
+  // 出门搜索时，让桌宠头顶的气泡复述一遍「这次要找什么」
+  ipcMain.on('search:announce', (_event, query) => {
+    showBubble(query)
+  })
+
   /* ---------------- 资料库 ---------------- */
 
   ipcMain.handle('library:list', () => listItems())
@@ -159,6 +165,7 @@ function registerIpc() {
   ipcMain.on('pet:drag-start', () => {
     const pet = getPetWindow()
     if (!pet) return
+    hideBubble()
     const cursor = screen.getCursorScreenPoint()
     const [x, y] = pet.getPosition()
     petDrag = { offsetX: cursor.x - x, offsetY: cursor.y - y }
@@ -214,6 +221,7 @@ app.whenReady().then(() => {
   registerIpc()
   createWindow()
   createPetWindow(readConfig().petPosition)
+  createBubbleWindow()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

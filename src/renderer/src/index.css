@@ -25,3 +25,10 @@ html.pet-window body,
 html.pet-window #root {
   background: transparent !important;
 }
+
+/* 气泡窗口：同样只要气泡本身 */
+html.bubble-window,
+html.bubble-window body,
+html.bubble-window #root {
+  background: transparent !important;
+}

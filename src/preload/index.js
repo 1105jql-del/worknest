@@ -14,7 +14,15 @@ contextBridge.exposeInMainWorld('worknest', {
     launch: (path) => ipcRenderer.invoke('apps:launch', path)
   },
   search: {
-    open: (platformIds, query) => ipcRenderer.invoke('search:open', platformIds, query)
+    open: (platformIds, query) => ipcRenderer.invoke('search:open', platformIds, query),
+    announce: (query) => ipcRenderer.send('search:announce', query)
+  },
+  bubble: {
+    onShow: (callback) => {
+      const handler = (_event, payload) => callback(payload)
+      ipcRenderer.on('bubble:show', handler)
+      return () => ipcRenderer.removeListener('bubble:show', handler)
+    }
   },
   dnd: {
     openSettings: () => ipcRenderer.invoke('dnd:open-settings')
