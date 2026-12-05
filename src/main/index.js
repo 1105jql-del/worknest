@@ -132,6 +132,15 @@ function registerIpc() {
   ipcMain.handle('library:update-tags', (_event, id, tags) => updateTags(id, tags))
   ipcMain.handle('library:open', (_event, url) => openItem(url))
 
+  /* ---------------- 勿扰（只做设置页引导） ---------------- */
+
+  // Windows 没有给普通应用的勿扰开关 API（FocusSessionManager 会抛 UnauthorizedAccessException），
+  // 所以这里只负责把用户带到设置页，不尝试读写系统开关。
+  ipcMain.handle('dnd:open-settings', async () => {
+    await shell.openExternal('ms-settings:notifications')
+    return true
+  })
+
   /* ---------------- 本间资料（与资料库分开） ---------------- */
 
   ipcMain.handle('roomres:list', () => listResources())

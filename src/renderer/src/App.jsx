@@ -10,6 +10,7 @@ export default function App() {
 
   // 工作模式放在顶层：属于整个应用，不随页面切换而中断
   const [startedAt, setStartedAt] = useState(null)
+  const [dndRequested, setDndRequested] = useState(false)
   const [tick, setTick] = useState(Date.now())
   const working = startedAt !== null
 
@@ -25,22 +26,28 @@ export default function App() {
     window.worknest?.work?.set(working)
   }, [working])
 
-  // 结束返回本次时长，开始返回 null
-  function toggleWork() {
-    if (startedAt) {
-      const elapsed = Date.now() - startedAt
-      setStartedAt(null)
-      return elapsed
-    }
+  // 开始：withDnd 表示本次是否引导用户打开系统勿扰
+  function startWork(withDnd) {
     setStartedAt(Date.now())
     setTick(Date.now())
-    return null
+    setDndRequested(Boolean(withDnd))
+  }
+
+  // 结束：返回本次时长
+  function stopWork() {
+    if (!startedAt) return null
+    const elapsed = Date.now() - startedAt
+    setStartedAt(null)
+    setDndRequested(false)
+    return elapsed
   }
 
   const work = {
     working,
     elapsedMs: working ? tick - startedAt : 0,
-    onToggleWork: toggleWork
+    dndRequested,
+    start: startWork,
+    stop: stopWork
   }
 
   const refresh = useCallback(async () => {

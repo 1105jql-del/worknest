@@ -16,6 +16,9 @@ contextBridge.exposeInMainWorld('worknest', {
   search: {
     open: (platformIds, query) => ipcRenderer.invoke('search:open', platformIds, query)
   },
+  dnd: {
+    openSettings: () => ipcRenderer.invoke('dnd:open-settings')
+  },
   roomres: {
     list: () => ipcRenderer.invoke('roomres:list'),
     addFiles: () => ipcRenderer.invoke('roomres:add-files'),

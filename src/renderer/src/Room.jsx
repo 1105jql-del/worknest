@@ -216,6 +216,11 @@ export default function Room({
   work
 }) {
   const [toast, setToast] = useState(null)
+  const [startDialog, setStartDialog] = useState(false)
+  const [dndChoice, setDndChoice] = useState(
+    () => localStorage.getItem('worknest:dndDefault') !== '0'
+  )
+  const [dndHint, setDndHint] = useState(null)
   const [resources, setResources] = useState(null)
   const [cardPositions, setCardPositions] = useState(loadPositions)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -223,6 +228,7 @@ export default function Room({
   const [draggingDivider, setDraggingDivider] = useState(false)
 
   const toastTimer = useRef(null)
+  const hintTimer = useRef(null)
   const splitRef = useRef(null)
   const dividerDrag = useRef(null)
   const gridRef = useRef(null)
@@ -230,9 +236,15 @@ export default function Room({
   const magnetRaf = useRef(0)
 
   const now = new Date()
-  const { working, elapsedMs, onToggleWork } = work
+  const { working, elapsedMs, dndRequested, start, stop } = work
 
-  useEffect(() => () => clearTimeout(toastTimer.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(toastTimer.current)
+      clearTimeout(hintTimer.current)
+    },
+    []
+  )
 
   useEffect(() => {
     let alive = true
@@ -266,10 +278,34 @@ export default function Room({
     showToast(`已把 ${item.name} 移出工作间`)
   }
 
+  function showDndHint(kind, ms) {
+    setDndHint(kind)
+    clearTimeout(hintTimer.current)
+    hintTimer.current = setTimeout(() => setDndHint(null), ms)
+  }
+
   function handleWorkClick() {
-    const elapsed = onToggleWork()
+    if (!working) {
+      setStartDialog(true)
+      return
+    }
+    const elapsed = stop()
     if (elapsed != null) showToast(`这次工作了 ${formatElapsed(elapsed)}`)
-    else showToast('进入工作模式')
+    if (dndRequested) showDndHint('end', 15000)
+  }
+
+  async function startNow() {
+    localStorage.setItem('worknest:dndDefault', dndChoice ? '1' : '0')
+    setStartDialog(false)
+    start(dndChoice)
+    if (dndChoice) {
+      showDndHint('start', 12000)
+      try {
+        await window.worknest.dnd.openSettings()
+      } catch {
+        // 设置页打不开也不影响开始工作
+      }
+    }
   }
 
   async function pickFiles() {
@@ -592,6 +628,15 @@ export default function Room({
           </button>
 
           {working && (
+            <button
+              onClick={() => window.worknest.dnd.openSettings()}
+              title="点击打开系统通知设置。应用无法读取系统勿扰状态，这里显示的是本次工作是否引导开启。"
+              className="rounded-full border border-white/10 px-3 py-1.5 text-xs text-white/45 transition hover:border-white/30 hover:text-white/80"
+            >
+              {dndRequested ? '🌙 勿扰中' : '未开启'}
+            </button>
+          )}
+          {working && (
             <span className="flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-300">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
               工作中 {formatElapsed(elapsedMs)}
@@ -617,6 +662,90 @@ export default function Room({
       >
         {toast}
       </div>
+
+      {startDialog && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 px-8">
+          <div className="w-[380px] rounded-2xl border border-white/10 bg-[#12151b] p-5 shadow-2xl">
+            <h3 className="text-sm font-medium text-white/85">开始工作</h3>
+            <p className="mt-1 text-[11px] text-white/35">专注这段时间，把外面的声音关掉</p>
+
+            <button
+              onClick={() => setDndChoice((v) => !v)}
+              className="mt-4 flex w-full items-center justify-between rounded-xl border border-white/[0.08] px-3 py-2.5 transition hover:border-white/20"
+            >
+              <span className="text-xs text-white/75">开启勿扰通知</span>
+              <span
+                className={`h-5 w-9 rounded-full p-0.5 transition ${
+                  dndChoice ? 'bg-emerald-400' : 'bg-white/15'
+                }`}
+              >
+                <span
+                  className={`block h-4 w-4 rounded-full bg-white transition ${
+                    dndChoice ? 'translate-x-4' : 'translate-x-0'
+                  }`}
+                />
+              </span>
+            </button>
+
+            <p className="mt-2.5 text-[10px] leading-relaxed text-white/25">
+              开启后会打开系统通知设置，需要你手动打开页面顶部的「勿扰」开关。
+              微信的提示音不在系统设置里，要在微信自己的设置中单独关闭。
+            </p>
+
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                onClick={() => setStartDialog(false)}
+                className="rounded-lg border border-white/10 px-4 py-1.5 text-xs text-white/50 transition hover:border-white/25 hover:text-white/80"
+              >
+                取消
+              </button>
+              <button
+                onClick={startNow}
+                className="rounded-lg bg-emerald-400 px-4 py-1.5 text-xs font-medium text-black transition hover:bg-emerald-300"
+              >
+                开始
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {dndHint && (
+        <div className="absolute bottom-28 left-1/2 z-20 w-[420px] -translate-x-1/2 rounded-2xl border border-emerald-400/20 bg-[#12151b]/95 p-4 shadow-2xl">
+          {dndHint === 'start' ? (
+            <>
+              <p className="text-xs text-white/85">系统通知设置已打开</p>
+              <ol className="mt-2 space-y-1 text-[11px] leading-relaxed text-white/45">
+                <li>1. 打开页面顶部的「勿扰」开关</li>
+                <li>2. 微信的提示音要在微信设置里单独关闭</li>
+              </ol>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-white/85">这次工作结束了</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+                如果刚才是跟着这次工作打开的勿扰，记得关掉。应用只能把你带到设置页，不会替你改系统开关。
+              </p>
+            </>
+          )}
+          <div className="mt-3 flex justify-end gap-2">
+            {dndHint === 'end' && (
+              <button
+                onClick={() => window.worknest.dnd.openSettings()}
+                className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-white/55 transition hover:border-white/25 hover:text-white"
+              >
+                打开设置
+              </button>
+            )}
+            <button
+              onClick={() => setDndHint(null)}
+              className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-white/55 transition hover:border-white/25 hover:text-white"
+            >
+              知道了
+            </button>
+          </div>
+        </div>
+      )}
 
       {pickerOpen && (
         <LibraryPicker

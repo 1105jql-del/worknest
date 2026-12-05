@@ -90,7 +90,7 @@ export default function Search({ onBack, work }) {
             </span>
             <button
               onClick={() => {
-                const elapsed = work.onToggleWork()
+                const elapsed = work.stop()
                 if (elapsed != null) showToast(`这次工作了 ${formatElapsed(elapsed)}`)
               }}
               className="rounded-xl border border-white/15 bg-white/[0.06] px-4 py-1.5 text-xs text-white/70 transition hover:border-white/30 hover:text-white"
