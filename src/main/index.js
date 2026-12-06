@@ -23,6 +23,9 @@ import {
 let mainWindow = null
 let workActive = false
 
+// 演示用：--demo 启动时，一小时互动缩短为 10 秒，方便现场展示
+const DEMO_MODE = process.argv.includes('--demo')
+
 /* ---------------- 配置（白名单 App） ---------------- */
 
 function configPath() {
@@ -217,6 +220,8 @@ function registerIpc() {
     const [x, y] = pet.getPosition()
     writeConfig({ ...readConfig(), petPosition: { x, y } })
   })
+
+  ipcMain.handle('app:flags', () => ({ demo: DEMO_MODE }))
 
   ipcMain.handle('work:get', () => workActive)
 

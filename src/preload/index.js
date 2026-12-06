@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('worknest', {
       return () => ipcRenderer.removeListener('checkin:closing', handler)
     }
   },
+  flags: () => ipcRenderer.invoke('app:flags'),
   dnd: {
     openSettings: () => ipcRenderer.invoke('dnd:open-settings')
   },

@@ -4,7 +4,7 @@ import Setup from './Setup'
 import Search from './Search'
 import Library from './Library'
 
-const CHECKIN_AFTER_MS = 60 * 60 * 1000
+const ONE_HOUR = 60 * 60 * 1000
 
 export default function App() {
   const [view, setView] = useState('room')
@@ -16,15 +16,23 @@ export default function App() {
   const [tick, setTick] = useState(Date.now())
   const working = startedAt !== null
   const checkinShownRef = useRef(false)
+  // 演示模式下 10 秒就触发，正式版一小时
+  const [checkinAfterMs, setCheckinAfterMs] = useState(ONE_HOUR)
+
+  useEffect(() => {
+    window.worknest?.flags?.().then((flags) => {
+      if (flags?.demo) setCheckinAfterMs(10000)
+    })
+  }, [])
 
   // 工作满一小时，桌宠旁边弹出一次互动气泡（每个会话只弹一次）
   useEffect(() => {
     if (!working) return
-    if (tick - startedAt < CHECKIN_AFTER_MS) return
+    if (tick - startedAt < checkinAfterMs) return
     if (checkinShownRef.current) return
     checkinShownRef.current = true
     window.worknest?.checkin?.show()
-  }, [working, tick, startedAt])
+  }, [working, tick, startedAt, checkinAfterMs])
 
   useEffect(() => {
     if (!working) return
