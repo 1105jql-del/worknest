@@ -9,7 +9,8 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
   build: {
-    outDir: fileURLToPath(new URL('./webpreview', import.meta.url)),
+    // 直接构建进 docs/preview，GitHub Pages 设为 main 的 /docs 即可上线
+    outDir: fileURLToPath(new URL('./docs/preview', import.meta.url)),
     emptyOutDir: true
   },
   server: {
