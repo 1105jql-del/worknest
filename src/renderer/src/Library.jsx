@@ -37,6 +37,7 @@ export default function Library({ onBack }) {
   const [title, setTitle] = useState('')
   const [tags, setTags] = useState('')
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [editValue, setEditValue] = useState('')
 
@@ -64,12 +65,17 @@ export default function Library({ onBack }) {
     event.preventDefault()
     if (!url.trim() || busy) return
     setBusy(true)
+    setError('')
     try {
       const next = await window.worknest.library.add({ url, title, tags: splitTags(tags) })
       setItems(next)
       setUrl('')
       setTitle('')
       setTags('')
+    } catch (err) {
+      // Electron 会给错误加一长串前缀，只留最后一句话
+      const message = String(err?.message ?? err)
+      setError(message.split(': ').pop() || '没认出链接，换一段试试')
     } finally {
       setBusy(false)
     }
@@ -109,11 +115,19 @@ export default function Library({ onBack }) {
       </header>
 
       <form onSubmit={add} className="mt-6 flex items-center gap-2 px-12">
-        <input
+        <textarea
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          placeholder="粘贴链接"
-          className="h-10 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-white/85 outline-none placeholder:text-white/20 focus:border-emerald-400/40"
+          onKeyDown={(e) => {
+            // 回车直接保存；Shift+回车留给换行
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              add(e)
+            }
+          }}
+          rows={1}
+          placeholder="粘贴链接，或整段分享文案"
+          className="h-10 flex-1 resize-none overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm leading-5 text-white/85 outline-none placeholder:text-white/20 focus:border-emerald-400/40"
         />
         <input
           value={title}
@@ -135,6 +149,10 @@ export default function Library({ onBack }) {
           {busy ? '保存中…' : '收进资料库'}
         </button>
       </form>
+
+      {error && (
+        <p className="mt-2 px-12 text-[11px] leading-relaxed text-amber-300/80">{error}</p>
+      )}
 
       {allTags.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2 px-12">
