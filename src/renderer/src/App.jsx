@@ -118,8 +118,16 @@ export default function App() {
         work={work}
       />
       {window.worknest?.isPreview && (
-        <div className="pointer-events-none fixed left-1/2 top-1.5 z-50 -translate-x-1/2 rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-white/30">
-          网页预览版 · 桌面版功能更完整
+        <div className="fixed left-1/2 top-1.5 z-50 -translate-x-1/2 rounded-full bg-white/5 px-2.5 py-0.5 text-[10px] text-white/35">
+          网页预览版 ·
+          <a
+            href="https://github.com/1105jql-del/worknest/releases/tag/v0.1.0"
+            target="_blank"
+            rel="noreferrer"
+            className="ml-1 text-emerald-300/80 hover:text-emerald-200"
+          >
+            下载 Windows 桌面版
+          </a>
         </div>
       )}
     </>
