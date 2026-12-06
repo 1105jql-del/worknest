@@ -1,6 +1,10 @@
 # 工作间 worknest
 
-Windows 桌面端专注工作台。产品范围见 [PROJECT.md](PROJECT.md)，决策理由见 [docs/decisions-workspace.md](docs/decisions-workspace.md)。
+Windows 桌面端专注工作台。产品范围见 [PROJECT.md](PROJECT.md)，决策理由见 [docs/decisions-workspace.md](docs/decisions-workspace.md)，
+产品说明见 [docs/product-proposal.md](docs/product-proposal.md)。
+
+**在线预览（网页版）**：https://1105jql-del.github.io/worknest/ —— 预置示例 App，
+可体验添加 App、资料库、卡片墙、工作模式计时与多平台搜索（搜索会真实打开结果页）。
 
 ## 开发
 
