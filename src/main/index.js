@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, dialog, shell, screen } from 'electron'
 import { join, basename, extname } from 'node:path'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { scanApps, withIcons, launchApp } from './apps'
-import { openSearch } from './search'
+import { openSearch, listPlatforms, normalizePlatform } from './search'
 import { listItems, addItem, removeItem, updateTags, openItem } from './library'
 import {
   listResources,
@@ -127,11 +127,28 @@ function registerIpc() {
     return true
   })
 
+  ipcMain.handle('search:platforms', () => listPlatforms(readConfig().searchPlatforms ?? []))
+
+  ipcMain.handle('search:add-platform', (_event, input) => {
+    const platform = normalizePlatform(input ?? {})
+    const config = readConfig()
+    const searchPlatforms = [...(config.searchPlatforms ?? []), platform]
+    writeConfig({ ...config, searchPlatforms })
+    return listPlatforms(searchPlatforms)
+  })
+
+  ipcMain.handle('search:remove-platform', (_event, id) => {
+    const config = readConfig()
+    const searchPlatforms = (config.searchPlatforms ?? []).filter((item) => item.id !== id)
+    writeConfig({ ...config, searchPlatforms })
+    return listPlatforms(searchPlatforms)
+  })
+
   ipcMain.handle('search:open', async (_event, platformIds, query) => {
     if (!Array.isArray(platformIds) || platformIds.length === 0) {
       throw new Error('还没有选择平台')
     }
-    return openSearch(platformIds, query)
+    return openSearch(platformIds, query, readConfig().searchPlatforms ?? [])
   })
 
   // 出门搜索时，让桌宠头顶的气泡复述一遍「这次要找什么」

@@ -15,7 +15,10 @@ contextBridge.exposeInMainWorld('worknest', {
   },
   search: {
     open: (platformIds, query) => ipcRenderer.invoke('search:open', platformIds, query),
-    announce: (query) => ipcRenderer.send('search:announce', query)
+    announce: (query) => ipcRenderer.send('search:announce', query),
+    platforms: () => ipcRenderer.invoke('search:platforms'),
+    addPlatform: (input) => ipcRenderer.invoke('search:add-platform', input),
+    removePlatform: (id) => ipcRenderer.invoke('search:remove-platform', id)
   },
   bubble: {
     onShow: (callback) => {

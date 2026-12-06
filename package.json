@@ -9,7 +9,9 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
-    "dist": "electron-vite build && electron-builder --win portable"
+    "dist": "electron-vite build && electron-builder --win portable",
+    "build:web": "vite build --config vite.web.config.mjs",
+    "preview:web": "vite --config vite.web.config.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -108,13 +108,20 @@ export default function App() {
   }
 
   return (
-    <Room
-      apps={state.apps}
-      onChanged={refresh}
-      onOpenPicker={() => setView('picker')}
-      onOpenSearch={() => setView('search')}
-      onOpenLibrary={() => setView('library')}
-      work={work}
-    />
+    <>
+      <Room
+        apps={state.apps}
+        onChanged={refresh}
+        onOpenPicker={() => setView('picker')}
+        onOpenSearch={() => setView('search')}
+        onOpenLibrary={() => setView('library')}
+        work={work}
+      />
+      {window.worknest?.isPreview && (
+        <div className="pointer-events-none fixed left-1/2 top-1.5 z-50 -translate-x-1/2 rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-white/30">
+          网页预览版 · 桌面版功能更完整
+        </div>
+      )}
+    </>
   )
 }

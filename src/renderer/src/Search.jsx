@@ -1,23 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatElapsed } from './time'
 
-const PLATFORMS = [
-  { id: 'bilibili', name: 'B 站' },
-  { id: 'zhihu', name: '知乎' },
-  { id: 'douyin', name: '抖音', needLogin: true },
-  { id: 'xiaohongshu', name: '小红书', needLogin: true }
-]
-
 export default function Search({ onBack, work }) {
+  const [platforms, setPlatforms] = useState([])
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(new Set(['bilibili', 'zhihu']))
   const [toast, setToast] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [newTemplate, setNewTemplate] = useState('')
+  const [formError, setFormError] = useState('')
   const toastTimer = useRef(null)
   const inputRef = useRef(null)
 
   useEffect(() => {
     inputRef.current?.focus()
+    window.worknest.search.platforms().then(setPlatforms)
     return () => clearTimeout(toastTimer.current)
   }, [])
 
@@ -44,6 +43,34 @@ export default function Search({ onBack, work }) {
     })
   }
 
+  async function savePlatform() {
+    setFormError('')
+    try {
+      const list = await window.worknest.search.addPlatform({
+        name: newName,
+        template: newTemplate
+      })
+      setPlatforms(list)
+      const created = list.find((p) => p.custom && p.name === newName.trim())
+      if (created) setSelected((prev) => new Set(prev).add(created.id))
+      setAdding(false)
+      setNewName('')
+      setNewTemplate('')
+    } catch (err) {
+      setFormError(String(err?.message ?? err).split(': ').pop())
+    }
+  }
+
+  async function removePlatform(id) {
+    const list = await window.worknest.search.removePlatform(id)
+    setPlatforms(list)
+    setSelected((prev) => {
+      const next = new Set(prev)
+      next.delete(id)
+      return next
+    })
+  }
+
   async function run() {
     const q = query.trim()
     if (!q) {
@@ -58,7 +85,7 @@ export default function Search({ onBack, work }) {
     setBusy(true)
     try {
       const opened = await window.worknest.search.open([...selected], q)
-      const names = PLATFORMS.filter((p) => opened.includes(p.id)).map((p) => p.name)
+      const names = platforms.filter((p) => opened.includes(p.id)).map((p) => p.name)
       showToast(`已在浏览器打开 ${names.join('、')}`)
       // 让桌宠头顶的气泡记住「这次来找什么」
       window.worknest.search.announce(q)
@@ -133,25 +160,84 @@ export default function Search({ onBack, work }) {
 
           <div className="mt-6 flex flex-wrap items-center gap-2">
             <span className="mr-1 text-xs text-white/30">平台</span>
-            {PLATFORMS.map((p) => {
+            {platforms.map((p) => {
               const on = selected.has(p.id)
               return (
-                <button
-                  key={p.id}
-                  onClick={() => toggle(p.id)}
-                  title={p.needLogin ? '网页版可能要求先登录' : ''}
-                  className={`rounded-full border px-4 py-1.5 text-sm transition ${
-                    on
-                      ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-300'
-                      : 'border-white/10 text-white/45 hover:border-white/25 hover:text-white/80'
-                  }`}
-                >
-                  {p.name}
-                  {p.needLogin && <span className="ml-1 text-[10px] text-white/25">需登录</span>}
-                </button>
+                <span key={p.id} className="group/platform relative">
+                  <button
+                    onClick={() => toggle(p.id)}
+                    title={p.needLogin ? '网页版可能要求先登录' : ''}
+                    className={`rounded-full border py-1.5 pl-4 text-sm transition ${
+                      p.custom ? 'pr-7' : 'pr-4'
+                    } ${
+                      on
+                        ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-300'
+                        : 'border-white/10 text-white/45 hover:border-white/25 hover:text-white/80'
+                    }`}
+                  >
+                    {p.name}
+                    {p.needLogin && (
+                      <span className="ml-1 text-[10px] text-white/25">需登录</span>
+                    )}
+                  </button>
+                  {p.custom && (
+                    <button
+                      onClick={() => removePlatform(p.id)}
+                      title="删除这个平台"
+                      className="absolute right-1.5 top-1/2 hidden h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full text-[11px] text-white/30 hover:text-white group-hover/platform:flex"
+                    >
+                      ×
+                    </button>
+                  )}
+                </span>
               )
             })}
+
+            <button
+              onClick={() => {
+                setAdding((v) => !v)
+                setFormError('')
+              }}
+              className="rounded-full border border-dashed border-white/15 px-3 py-1.5 text-xs text-white/35 transition hover:border-white/30 hover:text-white/70"
+            >
+              ＋ 添加平台
+            </button>
           </div>
+
+          {adding && (
+            <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="平台名，如 掘金"
+                  className="h-9 w-36 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs text-white/80 outline-none placeholder:text-white/20 focus:border-emerald-400/40"
+                />
+                <input
+                  value={newTemplate}
+                  onChange={(e) => setNewTemplate(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) savePlatform()
+                  }}
+                  placeholder="搜索地址，用 {q} 代表问题，如 https://juejin.cn/search?query={q}"
+                  className="h-9 flex-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs text-white/80 outline-none placeholder:text-white/20 focus:border-emerald-400/40"
+                />
+                <button
+                  onClick={savePlatform}
+                  className="h-9 rounded-lg bg-emerald-400 px-4 text-xs font-medium text-black transition hover:bg-emerald-300"
+                >
+                  保存
+                </button>
+              </div>
+              {formError ? (
+                <p className="mt-2 text-[11px] text-amber-300/80">{formError}</p>
+              ) : (
+                <p className="mt-2 text-[11px] text-white/25">
+                  在目标站点随便搜一次，把地址栏里的关键词换成 {'{q}'} 即可。
+                </p>
+              )}
+            </div>
+          )}
 
           <p className="mt-6 text-[11px] text-white/20">
             回车后会在系统默认浏览器打开。想看到登录后的内容，请先在浏览器里登录 B 站 / 知乎 / 抖音 / 小红书。

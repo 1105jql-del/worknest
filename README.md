@@ -13,6 +13,15 @@ npm install        # 首次
 npm run dev        # 启动开发模式（弹窗 + 热更新）
 ```
 
+## 网页预览版
+
+浏览器里跑同一套界面（没有桌宠、不能启动本地 App，搜索会真实打开结果页）：
+
+```bash
+npm run preview:web     # 本地开发预览，http://localhost:5174
+npm run build:web       # 生成静态文件到 webpreview/，可直接部署到任何静态托管
+```
+
 ## 打包 exe
 
 ```bash
